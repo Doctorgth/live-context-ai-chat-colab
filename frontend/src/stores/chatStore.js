@@ -265,7 +265,19 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   async function regenerateMessage(workspaceId) {
-    if (isStreaming.value || chat_history.value.length === 0) return;
+    if (isStreaming.value || chat_history.value.length === 0 || !workspaceId) return;
+
+    const safeDeleteRemote = async (msgId) => {
+      if (msgId === undefined || msgId === null) return;
+      try {
+        await apiClient.delete(`/workspaces/${workspaceId}/messages/${msgId}`);
+      } catch (err) {
+        // Если сообщение уже удалено или ID был временным — не прерываем регенерацию
+        if (err.response?.status !== 404) {
+          throw err;
+        }
+      }
+    };
 
     const lastMsg = chat_history.value[chat_history.value.length - 1];
     let userText = '';
@@ -274,26 +286,41 @@ export const useChatStore = defineStore('chat', () => {
 
     try {
       if (lastMsg.role === 'assistant') {
-        if (chat_history.value.length < 2) return;
-        const prevMsg = chat_history.value[chat_history.value.length - 2];
-        if (prevMsg.role !== 'user') return;
+        // Ищем ближайшее предыдущее сообщение пользователя (на случай, если FS-Optimize удалил соседнее)
+        let userIdx = -1;
+        for (let i = chat_history.value.length - 2; i >= 0; i--) {
+          if (chat_history.value[i].role === 'user') {
+            userIdx = i;
+            break;
+          }
+        }
+        if (userIdx === -1) {
+          logStore.addError('[Regenerate] Не найдено предыдущее сообщение пользователя для повторной генерации.');
+          return;
+        }
 
-        userText = prevMsg.content;
-        userImages = [...(prevMsg.images || [])];
-        userFiles = [...(prevMsg.files || [])];
+        const prevUserMsg = chat_history.value[userIdx];
+        userText = prevUserMsg.content;
+        userImages = [...(prevUserMsg.images || [])];
+        userFiles = [...(prevUserMsg.files || [])];
 
-        await apiClient.delete(`/workspaces/${workspaceId}/messages/${lastMsg.id}`);
-        await apiClient.delete(`/workspaces/${workspaceId}/messages/${prevMsg.id}`);
-
+        await safeDeleteRemote(lastMsg.id);
         chat_history.value.pop();
-        chat_history.value.pop();
+
+        // Удаляем также исходное сообщение пользователя, если оно шло непосредственно перед ответом ИИ
+        if (userIdx === chat_history.value.length - 1) {
+          await safeDeleteRemote(prevUserMsg.id);
+          chat_history.value.pop();
+        }
       } else if (lastMsg.role === 'user') {
         userText = lastMsg.content;
         userImages = [...(lastMsg.images || [])];
         userFiles = [...(lastMsg.files || [])];
 
-        await apiClient.delete(`/workspaces/${workspaceId}/messages/${lastMsg.id}`);
+        await safeDeleteRemote(lastMsg.id);
         chat_history.value.pop();
+      } else {
+        return;
       }
 
       await sendMessage(workspaceId, userText, userImages, userFiles);

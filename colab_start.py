@@ -1,8 +1,7 @@
 """
 Запуск Live-Chat Colab Edition прямо внутри окна Google Colab без туннелирования.
 Тянет/использует только backend/ и уже собранный frontend/dist/.
-Открывает интерфейс в большом iframe (высота в пикселях, т.к. Colab не понимает 'vh' в serve_kernel_port_as_iframe)
-и дополнительно даёт встроенную ссылку Colab на отдельную вкладку.
+Открывает интерфейс в большом встроенном iframe (высота в пикселях).
 """
 import subprocess
 import sys
@@ -70,11 +69,9 @@ def start_in_colab(port: int = 8000, height: Union[int, str] = 820, width: str =
         from IPython.display import Javascript, display
         from google.colab import output
 
-        # Официальная встроенная ссылка Colab на открытие в отдельной вкладке (без сторонних туннелей)
-        output.serve_kernel_port_as_window(port, anchor_text="Открыть Live-Chat в отдельной вкладке (100% экрана)")
-        # Большой встроенный iframe с фиксированной высотой в пикселях
+        # Встроенный iframe с фиксированной высотой в пикселях (serve_kernel_port_as_window отключён в Colab)
         output.serve_kernel_port_as_iframe(port, width=width, height=str(height_px))
-        display(Javascript(f"google.colab.output.setIframeHeight({height_px + 48}, true);"))
+        display(Javascript(f"google.colab.output.setIframeHeight({height_px + 24}, true);"))
     except ImportError:
         print(f"[INFO] google.colab не обнаружен. Откройте: http://127.0.0.1:{port}")
 

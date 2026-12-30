@@ -108,7 +108,14 @@ const showLoader = computed(() => {
 const scrollToBottom = (force = false) => {
   if (force || isAtBottom.value) {
     nextTick(() => {
-      bottomAnchor.value?.scrollIntoView({ behavior: force ? 'smooth' : 'auto' });
+      const container = scrollContainer.value;
+      if (!container) return;
+      // Скроллим ТОЛЬКО внутренний контейнер чата (scrollIntoView прокручивает внешнюю страницу Google Colab!)
+      if (force) {
+        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+      } else {
+        container.scrollTop = container.scrollHeight;
+      }
     });
   }
 };
@@ -175,9 +182,11 @@ watch(
       const targetId = newId;
       workspaceStore.targetMessageId = null;
       setTimeout(() => {
+        const container = scrollContainer.value;
         const element = document.getElementById(`message-${targetId}`);
-        if (element) {
-          element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (container && element) {
+          const targetTop = element.offsetTop - Math.max(0, (container.clientHeight - element.clientHeight) / 2);
+          container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
           element.classList.add('highlight-flash');
           setTimeout(() => {
             element.classList.remove('highlight-flash');
