@@ -29,9 +29,39 @@
       <span class="text-[10px] font-mono text-subtext/50">#{{ message.id }}</span>
     </div>
 
+    <!-- Свернутый по умолчанию блок размышлений модели (<think>...</think> / ...</think>) -->
+    <div
+      v-if="!isEditing && !isUser && (thinkingText || isThinkingInProgress)"
+      class="my-1.5 mx-1 rounded-xl border border-borderLine/35 bg-crust/45 overflow-hidden"
+    >
+      <button
+        type="button"
+        @click="isThinkingExpanded = !isThinkingExpanded"
+        class="w-full px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-subtext/80 hover:text-text hover:bg-surface/35 transition-colors select-none"
+      >
+        <div class="flex items-center gap-1.5">
+          <ChevronRight
+            class="w-3.5 h-3.5 transition-transform duration-150"
+            :class="{ 'rotate-90 text-accent': isThinkingExpanded }"
+          />
+          <span :class="{ 'animate-pulse text-accent': isThinkingInProgress }">
+            {{ isThinkingInProgress ? localeStore.t('chat.thinkingInProgress') : localeStore.t('chat.thinkingTitle') }}
+          </span>
+        </div>
+        <span class="text-[9px] font-mono text-subtext/40">
+          {{ thinkingText.length }}
+        </span>
+      </button>
+
+      <div
+        v-show="isThinkingExpanded"
+        class="px-3.5 py-2.5 border-t border-borderLine/20 text-xs text-subtext/80 whitespace-pre-wrap leading-relaxed font-sans max-h-80 overflow-y-auto custom-scrollbar"
+      >{{ thinkingText }}</div>
+    </div>
+
     <!-- Текстовое содержимое -->
     <div
-      v-if="!isEditing"
+      v-if="!isEditing && renderedContent"
       class="markdown-body text-sm text-text leading-relaxed break-words my-1 px-1"
       v-html="renderedContent"
       @click="handleMessageClick"
@@ -256,9 +286,15 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import {
-  Copy, FileCode, FileText, MoreHorizontal, Pencil, Pin, PinOff, Play, RotateCcw, Trash2
+  ChevronRight, Copy, FileCode, FileText, MoreHorizontal, Pencil, Pin, PinOff, Play, RotateCcw, Trash2
 } from 'lucide-vue-next';
-import { hasFsControlTags, renderMarkdown, stripFsControlTags, stripMarkdownToText } from '@/utils/markdown.js';
+import {
+  hasFsControlTags,
+  parseThinkingContent,
+  renderMarkdown,
+  stripFsControlTags,
+  stripMarkdownToText
+} from '@/utils/markdown.js';
 import { useThemeStore } from '@/stores/themeStore.js';
 import { useLocaleStore } from '@/stores/localeStore.js';
 import { useWorkspaceStore } from '@/stores/workspaceStore.js';
@@ -280,18 +316,31 @@ const editContent = ref('');
 const editTextareaRef = ref(null);
 const showMoreMenu = ref(false);
 const copiedFeedback = ref('');
+const isThinkingExpanded = ref(false);
 
 const isUser = computed(() => props.message.role === 'user');
 const autoInterpretFs = computed(() => workspaceStore.currentWorkspace?.auto_interpret_fs !== false);
 
+// Отделяем блок размышлений (<think>...</think> или ...</think>) от основного ответа модели
+const parsedMessage = computed(() => {
+  const raw = props.message.content || '';
+  if (isUser.value) {
+    return { thinking: '', answer: raw, isThinkingInProgress: false };
+  }
+  return parseThinkingContent(raw);
+});
+
+const thinkingText = computed(() => parsedMessage.value.thinking);
+const isThinkingInProgress = computed(() => parsedMessage.value.isThinkingInProgress);
+
 // При включённой автоинтерпретации скрываем из чата только управляющие FS-теги в ответах модели.
 // В JSON на диске всегда сохраняется оригинальный контент ответа.
 const displayContent = computed(() => {
-  const raw = props.message.content || '';
+  const answer = parsedMessage.value.answer;
   if (!isUser.value && autoInterpretFs.value) {
-    return stripFsControlTags(raw, { stripIncomplete: true });
+    return stripFsControlTags(answer, { stripIncomplete: true });
   }
-  return raw;
+  return answer;
 });
 
 const renderedContent = computed(() => renderMarkdown(displayContent.value));

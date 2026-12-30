@@ -78,6 +78,34 @@ class FsEngine:
         re.IGNORECASE,
     )
 
+    THINK_PAIR_RE = re.compile(
+        r"<\s*(think|thought|reasoning)\s*>[\s\S]*?<\s*/\s*\1\s*>",
+        re.IGNORECASE,
+    )
+    THINK_CLOSE_ONLY_RE = re.compile(
+        r"<\s*/\s*(think|thought|reasoning)\s*>",
+        re.IGNORECASE,
+    )
+    THINK_OPEN_UNCLOSED_RE = re.compile(
+        r"<\s*(think|thought|reasoning)\s*>[\s\S]*$",
+        re.IGNORECASE,
+    )
+
+    @classmethod
+    def strip_thinking_tags(cls, text: str) -> str:
+        """
+        Вырезает блоки размышлений модели (<think>...</think>, одиночный ...</think>,
+        а также <thought> / <reasoning>). Оригинал на диске не затрагивается.
+        """
+        if not text:
+            return ""
+        cleaned = cls.THINK_PAIR_RE.sub("", text)
+        close_match = cls.THINK_CLOSE_ONLY_RE.search(cleaned)
+        if close_match:
+            cleaned = cleaned[close_match.end():]
+        cleaned = cls.THINK_OPEN_UNCLOSED_RE.sub("", cleaned)
+        return cleaned.strip()
+
     @classmethod
     def strip_fs_control_tags(cls, text: str) -> str:
         """
@@ -127,12 +155,17 @@ class FsEngine:
         if not raw_text:
             return summary
 
+        # Исполняем FS-теги только из финального ответа (вне блока размышлений <think>...</think>)
+        actionable_text = self.strip_thinking_tags(raw_text)
+        if not actionable_text:
+            return summary
+
         if allow_memory:
-            self._process_goal_commands(raw_text, dialog, summary)
-            self._process_memory_commands(raw_text, dialog, summary)
+            self._process_goal_commands(actionable_text, dialog, summary)
+            self._process_memory_commands(actionable_text, dialog, summary)
 
         if allow_optimize:
-            self._process_delete_message_commands(raw_text, dialog, summary)
+            self._process_delete_message_commands(actionable_text, dialog, summary)
 
         return summary
 

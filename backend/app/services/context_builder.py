@@ -103,9 +103,11 @@ class ContextBuilder:
             content = msg.get("content", "")
             msg_files = msg.get("files") or []
 
-            # Из прошлых ответов модели вырезаем ТОЛЬКО управляющие FS-теги (цель, память, удаление сообщений),
-            # чтобы не засорять контекст; остальные теги и оригинал на диске не затрагиваются.
+            # Из прошлых ответов модели вырезаем блоки размышлений и управляющие FS-теги
+            # (цель, память, удаление сообщений), чтобы не засорять контекст.
+            # Остальные теги и оригинал на диске не затрагиваются.
             if role == "assistant":
+                content = FsEngine.strip_thinking_tags(content)
                 content = FsEngine.strip_fs_control_tags(content)
                 if not content and not msg_files and not (msg.get("images") or []):
                     continue

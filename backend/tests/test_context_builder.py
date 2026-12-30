@@ -112,3 +112,34 @@ async def test_context_builder_strips_fs_control_tags_from_assistant_history_onl
     assert "<fs_memory" not in assistant_content
     assert "<fs_delete_message" not in assistant_content
     assert "<custom_tag>Сохранить</custom_tag>" in assistant_content
+
+
+@pytest.mark.asyncio
+async def test_context_builder_strips_thinking_from_assistant_history():
+    builder = ContextBuilder()
+    dialog = {
+        "system_prompt": "Sys",
+        "context_depth": 10,
+        "memory_enabled": False,
+        "optimize_enabled": False,
+        "chat_history": [
+            {
+                "id": 1,
+                "role": "assistant",
+                "content": "Internal reasoning\n</think>\n\nЧистый ответ 1",
+                "is_important": False,
+                "images": [],
+            },
+            {
+                "id": 2,
+                "role": "assistant",
+                "content": "<think>Hidden chain</think>\nЧистый ответ 2",
+                "is_important": False,
+                "images": [],
+            },
+        ],
+    }
+
+    ctx = await builder.build(dialog, "Дальше")
+    assert ctx["chat_history"][0]["content"] == "Чистый ответ 1"
+    assert ctx["chat_history"][1]["content"] == "Чистый ответ 2"

@@ -74,6 +74,63 @@ export function hasFsControlTags(raw) {
   );
 }
 
+const THINK_PAIR_RE = /<\s*(think|thought|reasoning)\s*>([\s\S]*?)<\s*\/\s*\1\s*>/gi;
+const THINK_OPEN_UNCLOSED_RE = /<\s*(think|thought|reasoning)\s*>([\s\S]*)$/i;
+const THINK_CLOSE_ONLY_RE = /<\s*\/\s*(think|thought|reasoning)\s*>/i;
+
+/**
+ * Разделяет ответ модели на блок размышлений и итоговый ответ.
+ * Поддерживает:
+ *  - полные пары <think>...</think> (а также <thought>, <reasoning>);
+ *  - только закрывающий тег (как у Qwen3/DeepSeek-R1 в llama.cpp): "размышления...</think>ответ";
+ *  - незакрытый тег во время стриминга.
+ */
+export function parseThinkingContent(raw) {
+  if (!raw) {
+    return { thinking: '', answer: '', isThinkingInProgress: false };
+  }
+
+  const thinkingParts = [];
+  let working = raw;
+  let isThinkingInProgress = false;
+
+  // 1. Полные пары <think>...</think>, <thought>...</thought>, <reasoning>...</reasoning>
+  working = working.replace(THINK_PAIR_RE, (_, __, inner) => {
+    const clean = (inner || '').trim();
+    if (clean) thinkingParts.push(clean);
+    return '';
+  });
+
+  // 2. Если остался закрывающий </think> без открывающего (часто бывает в llama.cpp chat-template)
+  const closeMatch = working.match(THINK_CLOSE_ONLY_RE);
+  if (closeMatch && typeof closeMatch.index === 'number') {
+    const before = working.slice(0, closeMatch.index).trim();
+    const after = working.slice(closeMatch.index + closeMatch[0].length);
+    if (before) {
+      thinkingParts.push(before);
+    }
+    working = after;
+  }
+
+  // 3. Незакрытый <think>... во время стриминга
+  const openMatch = working.match(THINK_OPEN_UNCLOSED_RE);
+  if (openMatch && typeof openMatch.index === 'number') {
+    const inner = (openMatch[2] || '').trim();
+    if (inner) thinkingParts.push(inner);
+    working = working.slice(0, openMatch.index);
+    isThinkingInProgress = true;
+  }
+
+  const answer = working.replace(/^\s+/, '').trim();
+  const thinking = thinkingParts.join('\n\n').trim();
+
+  return {
+    thinking,
+    answer,
+    isThinkingInProgress
+  };
+}
+
 export function renderMarkdown(content) {
   if (!content) return '';
   return md.render(content);

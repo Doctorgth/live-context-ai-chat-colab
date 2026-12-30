@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { hasFsControlTags, renderMarkdown, stripFsControlTags, stripMarkdownToText } from '@/utils/markdown.js';
+import {
+  hasFsControlTags,
+  parseThinkingContent,
+  renderMarkdown,
+  stripFsControlTags,
+  stripMarkdownToText
+} from '@/utils/markdown.js';
 
 describe('markdown util', () => {
   it('returns empty string for empty input', () => {
@@ -52,5 +58,22 @@ describe('markdown util', () => {
   it('strips incomplete trailing FS tag during streaming when requested', () => {
     const raw = 'Текст ответа\n<fs_memory action="add">ещё печатается';
     expect(stripFsControlTags(raw, { stripIncomplete: true })).toBe('Текст ответа');
+  });
+
+  it('parses thinking content both with full pair and closing-only </think>', () => {
+    const pair = parseThinkingContent('<think>\nРассуждаю\n</think>\n\nФинальный ответ');
+    expect(pair.thinking).toBe('Рассуждаю');
+    expect(pair.answer).toBe('Финальный ответ');
+    expect(pair.isThinkingInProgress).toBe(false);
+
+    const closeOnly = parseThinkingContent('This is a casual greeting.\n</think>\n\nЗдарова! Готов к делу.');
+    expect(closeOnly.thinking).toBe('This is a casual greeting.');
+    expect(closeOnly.answer).toBe('Здарова! Готов к делу.');
+    expect(closeOnly.isThinkingInProgress).toBe(false);
+
+    const streaming = parseThinkingContent('<think>\nЕщё думаю...');
+    expect(streaming.thinking).toBe('Ещё думаю...');
+    expect(streaming.answer).toBe('');
+    expect(streaming.isThinkingInProgress).toBe(true);
   });
 });

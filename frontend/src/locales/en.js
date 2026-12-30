@@ -65,6 +65,8 @@ export default {
     fsSummaryMemDeleted: "deleted from memory",
     fsSummaryMsgsDeleted: "deleted messages",
     fsSummaryErrors: "FS errors",
+    thinkingTitle: "Thinking",
+    thinkingInProgress: "Thinking...",
     welcomeTitle: "Live-Chat Colab Edition",
     welcomeSub: "Select a dialog on the left or create a new one to chat with a local LLM in Google Colab."
   },

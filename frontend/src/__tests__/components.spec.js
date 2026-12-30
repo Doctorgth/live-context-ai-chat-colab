@@ -154,4 +154,26 @@ describe('UI Components', () => {
     expect(settingsStore.draftSettings.system_prompt).toBe('Проверяй код строго.');
     expect(settingsStore.isDirty).toBe(true);
   });
+
+  it('MessageItem collapses closing-only </think> reasoning by default and expands on click', async () => {
+    const msg = {
+      id: 20,
+      role: 'assistant',
+      content: 'This is a casual greeting in Russian.\n</think>\n\nЗдарова! Готов к делу.',
+      is_important: false,
+      fs_events: []
+    };
+
+    const wrapper = mount(MessageItem, { props: { message: msg } });
+    expect(wrapper.text()).toContain('Размышления');
+    expect(wrapper.text()).toContain('Здарова! Готов к делу.');
+
+    const toggleBtn = wrapper.find('button');
+    const thinkingContainer = wrapper.find('.max-h-80');
+    expect(thinkingContainer.attributes('style')).toContain('display: none');
+
+    await toggleBtn.trigger('click');
+    expect(thinkingContainer.text()).toContain('This is a casual greeting in Russian.');
+    expect(thinkingContainer.attributes('style') || '').not.toContain('display: none');
+  });
 });

@@ -98,3 +98,18 @@ def test_events_to_log_entries():
     assert any("[FS-Memory][авто]" in line and "цель" in line.lower() for line in logs)
     assert any("[FS-Memory][авто]" in line and "#1" in line for line in logs)
     assert any("[FS-Optimize][авто]" in line and "#1" in line for line in logs)
+
+
+def test_strip_thinking_tags_and_ignore_fs_commands_inside_thinking():
+    raw_close_only = (
+        'Maybe I should call <fs_goal>Неверная цель</fs_goal> or <fs_memory action="add">мусор</fs_memory>\n'
+        '</think>\n\n'
+        'Обычный ответ.\n<fs_goal>Верная цель</fs_goal>'
+    )
+    assert FsEngine.strip_thinking_tags(raw_close_only) == 'Обычный ответ.\n<fs_goal>Верная цель</fs_goal>'
+
+    dialog = {"global_goal": "", "next_memory_id": 1, "memory": [], "chat_history": []}
+    engine = FsEngine()
+    engine.execute_on_dialog(raw_close_only, dialog, allow_memory=True, allow_optimize=False)
+    assert dialog["global_goal"] == "Верная цель"
+    assert dialog["memory"] == []
