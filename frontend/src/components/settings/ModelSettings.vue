@@ -52,7 +52,7 @@
         </button>
         <button
           type="button"
-          @click="applyPreset(131072, 'q4_0', true)"
+          @click="applyPreset(131072, 'q8_0', true)"
           class="py-1 px-1.5 rounded text-[10px] font-bold transition-all border border-borderLine/30"
           :class="nCtx === 131072 ? 'bg-accent text-crust' : 'bg-surface/50 text-subtext hover:text-text'"
         >
@@ -263,16 +263,16 @@
             @change="saveConfigField({ cache_type: cacheType })"
             class="w-full bg-crust border border-borderLine/50 rounded px-2 py-1 text-xs font-mono text-text outline-none focus:border-accent/50 cursor-pointer"
           >
-            <option value="q4_0">Q4_0 (для 100k+)</option>
-            <option value="q8_0">Q8_0 (для 32k-64k)</option>
-            <option value="f16">FP16 (стандарт)</option>
+            <option value="q8_0">Q8_0 (рекомендуется)</option>
+            <option value="f16">FP16 (макс. точность)</option>
+            <option value="q4_0">Q4_0 (риск искажений)</option>
           </select>
           <div
             class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 bottom-full mb-1.5 w-56 p-2.5 rounded-lg bg-mantle border border-borderLine/70 shadow-2xl text-[10px] leading-snug text-text z-50"
           >
             {{ localeStore.currentLang === 'ru'
-              ? 'Квантование памяти внимания (KV Cache). Q4_0 сжимает 100k контекста с 16 ГБ до ~4 ГБ VRAM почти без потери качества.'
-              : 'Attention KV Cache quantization. Q4_0 compresses 100k context from 16GB down to ~4GB VRAM with minimal quality loss.' }}
+              ? 'Квантование памяти внимания (KV Cache). Q8_0 рекомендуется: сохраняет качество ответов и экономит VRAM вдвое. Q4_0 экономит ещё больше, но на некоторых моделях (напр. Qwen) может обрывать слова.'
+              : 'Attention KV Cache quantization. Q8_0 is recommended (high quality, 2x smaller). Q4_0 saves more VRAM but may degrade or truncate outputs on some models.' }}
           </div>
         </div>
 
@@ -382,7 +382,7 @@ const diskPath = ref('');
 const nCtx = ref(131072);
 const nGpuLayers = ref(-1);
 const flashAttn = ref(true);
-const cacheType = ref('q4_0');
+const cacheType = ref('q8_0');
 const isLoadingModel = ref(false);
 const showPicker = ref(false);
 const showHelpModal = ref(false);
@@ -406,7 +406,7 @@ watch(modelStatus, (val) => {
   nCtx.value = val.n_ctx ?? 131072;
   nGpuLayers.value = val.n_gpu_layers ?? -1;
   flashAttn.value = val.flash_attn ?? true;
-  cacheType.value = val.cache_type || 'q4_0';
+  cacheType.value = val.cache_type || 'q8_0';
 }, { immediate: true });
 
 const formatMb = (bytes) => ((bytes || 0) / (1024 * 1024)).toFixed(1);

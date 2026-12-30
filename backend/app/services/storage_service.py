@@ -64,7 +64,7 @@ def default_app_config() -> Dict[str, Any]:
         "n_ctx": 131072,  # Дефолт для 128k длинного контекста
         "n_gpu_layers": -1,
         "flash_attn": True,
-        "cache_type": "q4_0",  # "f16" | "q8_0" | "q4_0" — квантование KV-кэша для 100k+
+        "cache_type": "q8_0",  # "f16" | "q8_0" | "q4_0" — q8_0 сохраняет точность ответов и экономит память
         "mock_mode": False,
         "default_system_prompt": DEFAULT_SYSTEM_PROMPT,
         "memory_system_prompt": DEFAULT_MEMORY_PROMPT,

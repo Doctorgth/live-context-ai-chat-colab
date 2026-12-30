@@ -1,7 +1,7 @@
 <template>
   <div
     ref="scrollContainer"
-    class="flex-1 overflow-y-auto px-4 py-6 custom-scrollbar scroll-smooth"
+    class="flex-1 overflow-y-auto overscroll-contain px-4 py-6 custom-scrollbar scroll-smooth"
     @scroll="handleScroll"
   >
     <div v-if="chat_history.length === 0 && !chatStore.isLoadingHistory && !chatStore.isStreaming" class="flex-1 flex flex-col items-center justify-center p-6 text-center bg-base overflow-y-auto h-full">

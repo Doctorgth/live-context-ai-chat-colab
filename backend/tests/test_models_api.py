@@ -6,7 +6,7 @@ async def test_models_config_and_drive_endpoints(client, tmp_path):
     res = await client.get("/api/models/status")
     assert res.status_code == 200
     assert res.json()["model_mode"] == "hf_url"
-    assert res.json()["cache_type"] == "q4_0"
+    assert res.json()["cache_type"] == "q8_0"
     assert "fallback_info" in res.json()
     assert res.json()["fallback_info"]["applied"] is False
 
@@ -16,7 +16,7 @@ async def test_models_config_and_drive_endpoints(client, tmp_path):
             "model_mode": "hf_url",
             "hf_model_url": "https://huggingface.co/org/repo/resolve/main/test.gguf",
             "n_ctx": 131072,
-            "cache_type": "q4_0",
+            "cache_type": "q8_0",
             "flash_attn": True,
             "mock_mode": True,
         },
@@ -24,7 +24,7 @@ async def test_models_config_and_drive_endpoints(client, tmp_path):
     assert res_upd.status_code == 200
     assert res_upd.json()["mock_mode"] is True
     assert res_upd.json()["n_ctx"] == 131072
-    assert res_upd.json()["cache_type"] == "q4_0"
+    assert res_upd.json()["cache_type"] == "q8_0"
     assert "test.gguf" in res_upd.json()["hf_model_url"]
 
     # Проверка подключения Google Drive через API

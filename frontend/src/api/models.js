@@ -20,7 +20,7 @@ export async function cancelModelDownload() {
   return res.data;
 }
 
-export async function loadModel(modelPath, nCtx = 131072, nGpuLayers = -1, flashAttn = true, cacheType = 'q4_0', autoFitMemory = true) {
+export async function loadModel(modelPath, nCtx = 131072, nGpuLayers = -1, flashAttn = true, cacheType = 'q8_0', autoFitMemory = true) {
   const res = await apiClient.post('/models/load', {
     model_path: modelPath,
     n_ctx: nCtx,

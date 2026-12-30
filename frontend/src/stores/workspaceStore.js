@@ -47,7 +47,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     n_ctx: 131072,
     n_gpu_layers: -1,
     flash_attn: true,
-    cache_type: 'q4_0',
+    cache_type: 'q8_0',
     mock_mode: false,
     loaded: false,
     loaded_model_path: null,

@@ -28,7 +28,7 @@ class ModelLoadRequest(BaseModel):
     n_ctx: int = 131072
     n_gpu_layers: int = -1
     flash_attn: bool = True
-    cache_type: str = "q4_0"
+    cache_type: str = "q8_0"
     auto_fit_memory: bool = True
 
 

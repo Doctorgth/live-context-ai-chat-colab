@@ -88,7 +88,7 @@ class ModelService:
             "n_ctx": int(cfg.get("n_ctx", 131072)),
             "n_gpu_layers": int(cfg.get("n_gpu_layers", -1)),
             "flash_attn": bool(cfg.get("flash_attn", True)),
-            "cache_type": cfg.get("cache_type", "q4_0"),
+            "cache_type": cfg.get("cache_type", "q8_0"),
             "mock_mode": bool(cfg.get("mock_mode", False)),
             "loaded": self._llm is not None,
             "loaded_model_path": self._loaded_model_path,
@@ -234,7 +234,7 @@ class ModelService:
         n_ctx: int = 131072,
         n_gpu_layers: int = -1,
         flash_attn: bool = True,
-        cache_type: str = "q4_0",
+        cache_type: str = "q8_0",
         auto_fit_memory: bool = True,
     ) -> Dict[str, Any]:
         resolved = os.path.abspath(os.path.expanduser(model_path.strip()))

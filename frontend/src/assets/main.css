@@ -59,6 +59,14 @@ html.theme-custom {
 
 @layer base {
 
+  html, body, #app {
+    overscroll-behavior: none;
+  }
+
+  main, aside, .overflow-y-auto {
+    overscroll-behavior: contain;
+  }
+
   body {
     /* Мы убираем selection из @apply, так как PostCSS спотыкается на переменных с прозрачностью здесь */
     @apply bg-base text-text antialiased transition-colors duration-300;
