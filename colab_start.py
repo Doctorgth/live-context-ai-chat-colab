@@ -62,6 +62,19 @@ def start_in_colab(port: int = 8000, height: str = "88vh", width: str = "100%"):
     backend_dir = root_dir / "backend"
     dist_index = root_dir / "frontend" / "dist" / "index.html"
 
+    # Если Google Диск смонтирован — автоматически подхватываем live-chat-colab/
+    drive_root = Path("/content/drive/MyDrive")
+    if drive_root.is_dir():
+        try:
+            sys.path.insert(0, str(backend_dir))
+            from app.services.storage_service import storage_service
+            colab_folder = drive_root / "live-chat-colab"
+            if colab_folder.is_dir() or not storage_service.drive_connected:
+                storage_service.connect_drive(str(drive_root), migrate_local=True)
+                print(f"[STORAGE] Автоматически подключен Google Диск: {storage_service.active_root}")
+        except Exception as e:
+            print(f"[STORAGE] Ошибка автоподключения Google Диска: {e}")
+
     if not dist_index.exists():
         raise FileNotFoundError(
             f"Не найден собранный фронтенд: {dist_index}. "
