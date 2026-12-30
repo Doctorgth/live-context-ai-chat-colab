@@ -1,13 +1,15 @@
 """
 Запуск Live-Chat Colab Edition прямо внутри окна Google Colab без туннелирования.
 Тянет/использует только backend/ и уже собранный frontend/dist/.
-Открывает интерфейс максимально широко (~90% высоты окна Colab, без fullscreen API).
+Открывает интерфейс в большом iframe (высота в пикселях, т.к. Colab не понимает 'vh' в serve_kernel_port_as_iframe)
+и дополнительно даёт встроенную ссылку Colab на отдельную вкладку.
 """
 import subprocess
 import sys
 import time
 import urllib.request
 from pathlib import Path
+from typing import Union
 
 
 def wait_for_server(url: str, timeout: float = 25.0) -> bool:
@@ -22,42 +24,7 @@ def wait_for_server(url: str, timeout: float = 25.0) -> bool:
     return False
 
 
-def _inject_frameless_css() -> None:
-    """Максимально убирает поля/рамки вокруг output-ячейки Colab (без полноэкранного режима)."""
-    try:
-        from IPython.display import HTML, display
-
-        display(
-            HTML(
-                """
-                <style>
-                  div.output_subarea,
-                  div.output_area,
-                  .output_scroll {
-                    padding: 0 !important;
-                    margin: 0 !important;
-                    max-width: 100% !important;
-                    max-height: none !important;
-                    overflow: hidden !important;
-                  }
-                  iframe[src*="colab.research.google.com"],
-                  iframe[id^="output-iframe"] {
-                    width: 100% !important;
-                    height: 88vh !important;
-                    min-height: 700px !important;
-                    border: 1px solid rgba(148, 163, 184, 0.2) !important;
-                    border-radius: 8px !important;
-                    display: block !important;
-                  }
-                </style>
-                """
-            )
-        )
-    except Exception:
-        pass
-
-
-def start_in_colab(port: int = 8000, height: str = "88vh", width: str = "100%"):
+def start_in_colab(port: int = 8000, height: Union[int, str] = 820, width: str = "100%"):
     root_dir = Path(__file__).resolve().parent
     backend_dir = root_dir / "backend"
     dist_index = root_dir / "frontend" / "dist" / "index.html"
@@ -67,6 +34,12 @@ def start_in_colab(port: int = 8000, height: str = "88vh", width: str = "100%"):
             f"Не найден собранный фронтенд: {dist_index}. "
             "Убедитесь, что папка frontend/dist подтянута из репозитория."
         )
+
+    # Colab ожидает высоту iframe числом пикселей (например 820), иначе сбрасывает на ~150px
+    try:
+        height_px = int(str(height).replace("px", "").strip())
+    except ValueError:
+        height_px = 820
 
     proc = subprocess.Popen(
         [
@@ -94,10 +67,14 @@ def start_in_colab(port: int = 8000, height: str = "88vh", width: str = "100%"):
         return proc
 
     try:
+        from IPython.display import Javascript, display
         from google.colab import output
 
-        _inject_frameless_css()
-        output.serve_kernel_port_as_iframe(port, width=width, height=height)
+        # Официальная встроенная ссылка Colab на открытие в отдельной вкладке (без сторонних туннелей)
+        output.serve_kernel_port_as_window(port, anchor_text="Открыть Live-Chat в отдельной вкладке (100% экрана)")
+        # Большой встроенный iframe с фиксированной высотой в пикселях
+        output.serve_kernel_port_as_iframe(port, width=width, height=str(height_px))
+        display(Javascript(f"google.colab.output.setIframeHeight({height_px + 48}, true);"))
     except ImportError:
         print(f"[INFO] google.colab не обнаружен. Откройте: http://127.0.0.1:{port}")
 
