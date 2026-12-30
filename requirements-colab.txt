@@ -1,0 +1,4 @@
+-r backend/requirements.txt
+# Для включения Flash Attention и сборки под CUDA в Colab рекомендуется:
+# CMAKE_ARGS="-DGGML_CUDA=on -DGGML_CUDA_FA_ALL=on" pip install llama-cpp-python
+llama-cpp-python>=0.2.90

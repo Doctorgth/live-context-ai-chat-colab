@@ -1,0 +1,333 @@
+/* live-context-ai-chat/frontend/src/assets/main.css */
+
+/* 1. Инициализация Tailwind CSS */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 2. Глобальные переменные тем (вне слоев для макс. приоритета) */
+:root, html.theme-light {
+  color-scheme: light;
+  --color-base: 255 255 255;
+  --color-mantle: 250 251 252;
+  --color-crust: 248 249 250;
+  --color-text: 31 31 31;
+  --color-subtext: 53 53 53;
+  --color-accent: 49 37 217;
+  --color-surface: 255 255 255;
+  --color-border: 218 220 224;
+  --color-code-bg: 248 249 251;
+  /* Синтаксис для светлой темы */
+  --syntax-keyword: #d73a49;
+  --syntax-string: #22863a;
+  --syntax-comment: #6a737d;
+  --syntax-variable: #e36209;
+  --syntax-function: #6f42c1;
+}
+
+html.theme-dark {
+  color-scheme: dark;
+  --color-base: 15 23 42;
+  --color-mantle: 30 41 59;
+  --color-crust: 2 6 23;
+  --color-text: 248 250 252;
+  --color-subtext: 148 163 184;
+  --color-accent: 56 189 248;
+  --color-surface: 30 41 59;
+  --color-border: 51 65 85;
+  --color-code-bg: 13 17 23;
+  /* Синтаксис для темной темы */
+  --syntax-keyword: #ff7b72;
+  --syntax-string: #7ee787;
+  --syntax-comment: #8b949e;
+  --syntax-variable: #ffa657;
+  --syntax-function: #d2a8ff;
+}
+
+html.theme-custom {
+  color-scheme: dark;
+  --color-base: 22 16 38;
+  --color-mantle: 30 22 52;
+  --color-crust: 16 11 29;
+  --color-text: 243 238 255;
+  --color-subtext: 185 168 220;
+  --color-accent: 168 85 247;
+  --color-surface: 45 34 74;
+  --color-border: 76 58 118;
+  --color-code-bg: 14 9 26;
+}
+
+@layer base {
+
+  body {
+    /* Мы убираем selection из @apply, так как PostCSS спотыкается на переменных с прозрачностью здесь */
+    @apply bg-base text-text antialiased transition-colors duration-300;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+
+  /* Настраиваем выделение через чистый CSS, используя наши переменные */
+  ::selection {
+    background-color: rgb(var(--color-accent) / 0.3);
+    color: inherit;
+  }
+
+  /* Стилизация шрифтов для кода и логов */
+  pre, code, kbd, samp {
+    font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+}
+
+/* 3. Глобальные стили для Markdown-контента (компонент MessageItem) */
+.markdown-body {
+  @apply leading-relaxed;
+}
+
+.markdown-body p {
+  @apply mb-4 last:mb-0;
+}
+
+.markdown-body h1, .markdown-body h2, .markdown-body h3 {
+  @apply font-bold text-text mt-6 mb-3;
+}
+
+.markdown-body h1 { @apply text-xl; }
+.markdown-body h2 { @apply text-lg; }
+.markdown-body h3 { @apply text-base; } /* Теперь text-base безопасно вернет размер шрифта */
+
+.markdown-body ul, .markdown-body ol {
+  @apply ml-6 mb-4 space-y-1;
+}
+
+.markdown-body ul { @apply list-disc; }
+.markdown-body ol { @apply list-decimal; }
+
+.markdown-body li > p { @apply mb-1; }
+
+.markdown-body blockquote {
+  @apply border-l-4 border-accent/50 pl-4 py-1 my-4 bg-accent/5 rounded-r-md text-subtext italic;
+}
+
+/* Насыщенная адаптивная подсветка синтаксиса */
+.hljs-keyword, .hljs-operator, .hljs-selector-tag, .hljs-meta-keyword, .hljs-doctag { color: var(--syntax-keyword) !important; font-weight: 700; }
+.hljs-string, .hljs-regexp, .hljs-addition, .hljs-unit, .hljs-meta .hljs-string { color: var(--syntax-string) !important; }
+.hljs-comment, .hljs-quote { color: var(--syntax-comment) !important; font-style: italic; }
+.hljs-variable, .hljs-template-variable, .hljs-attribute, .hljs-tag, .hljs-name, .hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet { color: var(--syntax-variable) !important; }
+.hljs-title, .hljs-section, .hljs-function, .hljs-built_in, .hljs-class, .hljs-title.class_, .hljs-title.function_ { color: var(--syntax-function) !important; }
+.hljs-attr, .hljs-property, .hljs-selector-attr, .hljs-selector-pseudo { color: rgb(var(--color-accent)) !important; }
+.hljs-params { color: rgb(var(--color-text)) !important; }
+
+/* Рамка для самого маркдауна внутри сообщения */
+.markdown-body {
+  @apply leading-relaxed;
+}
+
+/* Специфические стили для таблиц в Markdown */
+.markdown-body table {
+  @apply w-full border-collapse mb-4 text-xs;
+}
+
+.markdown-body th, .markdown-body td {
+  @apply border border-borderLine/50 px-3 py-2 text-left;
+}
+
+.markdown-body th {
+  @apply bg-surface font-bold text-accent;
+}
+
+.markdown-body tr:nth-child(even) {
+  @apply bg-surface/20;
+}
+
+/* 4. Системные скроллбары (Desktop Style) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-surface rounded-full transition-colors;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-borderLine;
+}
+
+/* 5. Утилиты анимаций */
+.custom-transition {
+  @apply transition-all duration-200 ease-in-out;
+}
+
+/* Кастомный эффект размытия для шапок и панелей */
+.glass-effect {
+  @apply bg-opacity-80 backdrop-blur-md;
+}
+
+html {
+  --custom-code-bg: rgb(var(--color-code-bg));
+  --custom-code-border: rgb(var(--color-border));
+  --custom-code-text: inherit;
+
+  /* Дефолтные значения для сайдбаров, чтобы IDE не ругалась на вложенность */
+  --sidebar-blur: 0px;
+  --sidebar-opacity: 1;
+  --chat-bg-opacity: 0;
+  --message-bg-opacity: 0;
+  --chat-overlay-color: 0, 0, 0;
+}
+
+/* Полноэкранный фоновый рисунок кастомной темы */
+html.theme-custom::before {
+  content: "";
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: -2;
+  background-image: var(--custom-bg-image, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* Адаптивная маска контрастности (заливка светлым/темным цветом поверх картинки) */
+html.theme-custom::after {
+  content: "";
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: -1;
+  background-color: var(--custom-bg-overlay-color, transparent);
+  opacity: var(--custom-bg-contrast, 0);
+  pointer-events: none;
+}
+
+/* Когда фоновое изображение активно, делаем основные контейнеры прозрачными */
+html.theme-custom.has-bg,
+html.theme-custom.has-bg body,
+html.theme-custom.has-bg .bg-base {
+  background-color: transparent !important;
+}
+
+/* Эффект Glassmorphism для сайдбаров кастомной темы */
+html.theme-custom aside {
+  background-color: rgb(var(--color-mantle) / var(--sidebar-opacity)) !important;
+  backdrop-filter: blur(var(--sidebar-blur)) !important;
+  -webkit-backdrop-filter: blur(var(--sidebar-blur)) !important;
+}
+
+/* Эффект Glassmorphism для верхней (шапка) и нижней (ввод) плашек чата */
+html.theme-custom .sticky,
+html.theme-custom .bg-crust\/50 {
+  background-color: rgb(var(--color-crust) / var(--sidebar-opacity)) !important;
+  backdrop-filter: blur(var(--sidebar-blur)) !important;
+  -webkit-backdrop-filter: blur(var(--sidebar-blur)) !important;
+}
+
+/* Контейнер для блока кода */
+.code-block-wrapper {
+  position: relative;
+  margin: 1rem 0;
+  border-radius: 12px;
+  background-color: var(--custom-code-bg) !important;
+  border: 1px solid var(--custom-code-border) !important;
+  color: var(--custom-code-text) !important;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Сам блок с кодом */
+.code-block-wrapper pre {
+  margin: 0 !important;
+  padding: 1rem;
+  overflow-x: auto;
+  border: none !important;
+  background: transparent !important;
+}
+
+/* Контейнер для кнопки внизу */
+.code-copy-container {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 8px;
+  background: linear-gradient(transparent, rgb(var(--color-code-bg)) 100%);
+  border-top: 1px solid transparent;
+  pointer-events: none;
+}
+
+/* Сама кнопка */
+.copy-button {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-subtext);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  opacity: 0;
+  transform: translateY(2px);
+  margin-bottom: 4px;
+}
+
+/* Показываем кнопку при наведении на весь блок */
+.code-block-wrapper:hover .copy-button {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.copy-button:hover {
+  background: rgb(var(--color-mantle));
+  color: rgb(var(--color-accent));
+  border-color: rgb(var(--color-accent) / 0.5);
+}
+
+.copy-button .copy-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Состояние при успехе */
+.copy-button.copied {
+  color: #1a7f37;
+  border-color: #1a7f37;
+}
+
+/* Подложки для кастомной темы */
+html.theme-custom .theme-custom-chat-timeline {
+  background-color: rgba(var(--chat-overlay-color), var(--chat-bg-opacity)) !important;
+  border-radius: 20px;
+  padding: 24px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+html.theme-custom .theme-custom-message-bg {
+  background-color: rgba(var(--chat-overlay-color), var(--message-bg-opacity)) !important;
+  border-radius: 16px;
+  padding: 16px 20px !important;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* Анимация подсветки найденного сообщения */
+@keyframes flash-highlight {
+  0%, 100% { background-color: transparent; }
+  50% { background-color: rgb(var(--color-accent) / 0.25); }
+}
+
+.highlight-flash {
+  animation: flash-highlight 2s ease-in-out;
+  border-radius: 12px;
+}

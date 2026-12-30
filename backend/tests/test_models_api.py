@@ -1,0 +1,65 @@
+import pytest
+
+
+@pytest.mark.asyncio
+async def test_models_config_and_drive_endpoints(client, tmp_path):
+    res = await client.get("/api/models/status")
+    assert res.status_code == 200
+    assert res.json()["model_mode"] == "hf_url"
+    assert res.json()["cache_type"] == "q4_0"
+    assert "fallback_info" in res.json()
+    assert res.json()["fallback_info"]["applied"] is False
+
+    res_upd = await client.put(
+        "/api/models/config",
+        json={
+            "model_mode": "hf_url",
+            "hf_model_url": "https://huggingface.co/org/repo/resolve/main/test.gguf",
+            "n_ctx": 131072,
+            "cache_type": "q4_0",
+            "flash_attn": True,
+            "mock_mode": True,
+        },
+    )
+    assert res_upd.status_code == 200
+    assert res_upd.json()["mock_mode"] is True
+    assert res_upd.json()["n_ctx"] == 131072
+    assert res_upd.json()["cache_type"] == "q4_0"
+    assert "test.gguf" in res_upd.json()["hf_model_url"]
+
+    # Проверка подключения Google Drive через API
+    fake_drive = tmp_path / "my_drive"
+    fake_drive.mkdir()
+    res_drive = await client.post("/api/drive/connect", json={"drive_root": str(fake_drive)})
+    assert res_drive.status_code == 200
+    assert res_drive.json()["connected"] is True
+    assert (fake_drive / "live-chat-colab" / "config.json").exists()
+
+    # Проверка глобальных промптов
+    res_prompts = await client.get("/api/config/prompts")
+    assert res_prompts.status_code == 200
+    assert "FS-MEMORY" in res_prompts.json()["memory_system_prompt"]
+    assert "FS-OPTIMIZE" in res_prompts.json()["optimize_system_prompt"]
+
+    # Проверка CRUD пресетов System Instructions
+    res_list = await client.get("/api/config/system-prompts")
+    assert res_list.status_code == 200
+    assert len(res_list.json()["presets"]) >= 1
+
+    res_create = await client.post(
+        "/api/config/system-prompts",
+        json={"name": "Аналитик", "content": "Отвечай таблицами и фактами."},
+    )
+    assert res_create.status_code == 200
+    preset_id = res_create.json()["preset"]["id"]
+
+    res_update = await client.put(
+        f"/api/config/system-prompts/{preset_id}",
+        json={"name": "Аналитик Pro", "content": "Только факты."},
+    )
+    assert res_update.status_code == 200
+    assert res_update.json()["preset"]["name"] == "Аналитик Pro"
+
+    res_del = await client.delete(f"/api/config/system-prompts/{preset_id}")
+    assert res_del.status_code == 200
+    assert all(p["id"] != preset_id for p in res_del.json()["presets"])

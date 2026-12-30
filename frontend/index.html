@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Иконка приложения (ссылается на заглушку в папке assets) -->
+    <link rel="icon" type="image/svg+xml" href="/src/assets/icons/chat.svg" />
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    
+    <!-- Настройка цвета статус-бара для мобильных WebView и системных панелей -->
+    <meta name="theme-color" content="#1e1e2e" />
+    
+    <title>Live-Chat Colab Edition</title>
+
+    <!-- Предзагрузка шрифтов для предотвращения скачков текста -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  </head>
+  
+  <body class="min-h-screen overflow-hidden">
+    
+    <!-- Корневой элемент, в который Vue монтирует всё приложение -->
+    <div id="app"></div>
+
+    <!-- Точка входа в JavaScript логику приложения -->
+    <script type="module" src="/src/main.js"></script>
+
+    <!-- Слой защиты: сообщение на случай, если JS отключен или не загрузился -->
+    <noscript>
+      <div style="display: flex; height: 100vh; align-items: center; justify-content: center; text-align: center; font-family: sans-serif; background: #1e1e2e; color: #cdd6f4;">
+        <div>
+          <h1>Ошибка загрузки</h1>
+          <p>Для работы этого приложения необходим JavaScript.</p>
+        </div>
+      </div>
+    </noscript>
+
+  </body>
+</html>
