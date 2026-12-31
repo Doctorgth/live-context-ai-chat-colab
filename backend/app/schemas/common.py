@@ -28,10 +28,11 @@ class Workspace(BaseModel):
     system_prompt: str = "Ты — полезный ИИ-ассистент. Отвечай кратко, точно и по существу."
     always_append_message: str = ""
     context_depth: int = Field(10, ge=1, le=100)
-    max_output_tokens: int = Field(4096, ge=64, le=65536)
+    max_output_tokens: int = Field(65536, ge=64, le=131072)
     temperature: float = Field(0.7, ge=0.0, le=2.0)
     top_p: float = Field(0.95, ge=0.0, le=1.0)
-    repeat_penalty: float = Field(1.1, ge=0.5, le=2.0)
+    repeat_penalty: float = Field(1.0, ge=0.5, le=2.0)
+    thinking_level: str = Field("auto", description="Уровень размышлений: auto, off, low, medium, high")
     memory_enabled: bool = False
     optimize_enabled: bool = False
     auto_interpret_fs: bool = True

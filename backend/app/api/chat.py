@@ -81,9 +81,10 @@ async def stream_response(payload: ChatStreamRequest, request: Request):
                 chat_history=built["chat_history"],
                 current_text=built["current_text"],
                 temperature=float(dialog.get("temperature", 0.7)),
-                max_tokens=int(dialog.get("max_output_tokens", 4096)),
+                max_tokens=int(dialog.get("max_output_tokens", 65536)),
                 top_p=float(dialog.get("top_p", 0.95)),
-                repeat_penalty=float(dialog.get("repeat_penalty", 1.1)),
+                repeat_penalty=float(dialog.get("repeat_penalty", 1.0)),
+                thinking_level=built.get("thinking_level", "auto"),
             )
 
             async for chunk in stream:

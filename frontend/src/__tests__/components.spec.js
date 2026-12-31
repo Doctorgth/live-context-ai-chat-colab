@@ -176,4 +176,17 @@ describe('UI Components', () => {
     expect(thinkingContainer.text()).toContain('This is a casual greeting in Russian.');
     expect(thinkingContainer.attributes('style') || '').not.toContain('display: none');
   });
+
+  it('MessageItem shows streaming animation under text while generating', () => {
+    const msg = {
+      id: 21,
+      role: 'assistant',
+      content: 'Частичный ответ',
+      is_important: false,
+      fs_events: []
+    };
+    const wrapper = mount(MessageItem, { props: { message: msg, isLast: true, isStreaming: true } });
+    expect(wrapper.text()).toContain('Генерация продолжается...');
+    expect(wrapper.find('.message-more-menu').exists()).toBe(false);
+  });
 });

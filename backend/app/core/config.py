@@ -28,9 +28,10 @@ class Settings(BaseSettings):
 
     # Лимиты
     MAX_IMAGE_MB: int = 20
-    DEFAULT_MAX_TOKENS: int = 4096
+    DEFAULT_MAX_TOKENS: int = 65536
     DEFAULT_CONTEXT_DEPTH: int = 10
     DEFAULT_TEMPERATURE: float = 0.7
+    DEFAULT_REPEAT_PENALTY: float = 1.0
 
 
 settings = Settings()

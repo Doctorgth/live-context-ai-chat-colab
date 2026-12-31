@@ -19,6 +19,9 @@ describe('settingsStore', () => {
     store.initDraft(workspace);
     expect(store.isDirty).toBe(false);
     expect(store.draftSettings.auto_interpret_fs).toBe(true);
+    expect(store.draftSettings.max_output_tokens).toBe(65536);
+    expect(store.draftSettings.repeat_penalty).toBe(1.0);
+    expect(store.draftSettings.thinking_level).toBe('auto');
 
     store.updateField('name', 'Modified Dialog');
     expect(store.isDirty).toBe(true);

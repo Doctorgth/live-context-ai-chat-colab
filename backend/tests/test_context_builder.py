@@ -143,3 +143,18 @@ async def test_context_builder_strips_thinking_from_assistant_history():
     ctx = await builder.build(dialog, "Дальше")
     assert ctx["chat_history"][0]["content"] == "Чистый ответ 1"
     assert ctx["chat_history"][1]["content"] == "Чистый ответ 2"
+
+
+@pytest.mark.asyncio
+async def test_context_builder_applies_thinking_level():
+    builder = ContextBuilder()
+    dialog = {
+        "system_prompt": "Sys",
+        "context_depth": 10,
+        "thinking_level": "off",
+        "chat_history": [],
+    }
+    ctx = await builder.build(dialog, "Привет")
+    assert "/no_think" in ctx["system_instruction"]
+    assert "/no_think" in ctx["current_text"]
+    assert ctx["thinking_level"] == "off"

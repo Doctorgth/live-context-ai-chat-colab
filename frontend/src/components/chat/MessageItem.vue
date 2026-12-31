@@ -67,6 +67,19 @@
       @click="handleMessageClick"
     ></div>
 
+    <!-- Анимация активной генерации под текстом ответа модели -->
+    <div
+      v-if="isStreaming && !isEditing"
+      class="mt-1.5 px-2.5 py-1 rounded-lg bg-accent/5 border border-accent/20 text-[11px] text-accent flex items-center gap-2 w-fit select-none"
+    >
+      <span class="flex gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-accent animate-bounce [animation-delay:-0.3s]"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-accent animate-bounce [animation-delay:-0.15s]"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-accent animate-bounce"></span>
+      </span>
+      <span class="font-medium">{{ localeStore.t('chat.streamingActive') }}</span>
+    </div>
+
     <!-- Режим редактирования -->
     <div v-else class="flex flex-col gap-2 w-full animate-in fade-in duration-100 px-1">
       <textarea
@@ -137,8 +150,8 @@
       </div>
     </div>
 
-    <!-- Нижняя панель действий под сообщением (Google AI Studio style с троеточием) -->
-    <div v-if="!isEditing" class="relative flex items-center justify-between mt-2 pt-1 px-1">
+    <!-- Нижняя панель действий под сообщением (скрывается во время активного стриминга этого сообщения) -->
+    <div v-if="!isEditing && !isStreaming" class="relative flex items-center justify-between mt-2 pt-1 px-1">
       <div class="flex items-center gap-1">
         <!-- Троеточие (всегда доступно, как в Google AI Studio) -->
         <div class="relative message-more-menu">
@@ -305,7 +318,8 @@ const workspaceStore = useWorkspaceStore();
 
 const props = defineProps({
   message: { type: Object, required: true },
-  isLast: { type: Boolean, default: false }
+  isLast: { type: Boolean, default: false },
+  isStreaming: { type: Boolean, default: false }
 });
 
 const emit = defineEmits(['toggle-pin', 'delete', 'edit', 'regenerate', 'execute-fs']);

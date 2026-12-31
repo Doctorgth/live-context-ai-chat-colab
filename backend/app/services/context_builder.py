@@ -46,11 +46,21 @@ class ContextBuilder:
         ignore_ai = bool(dialog.get("ignore_ai_messages", False))
         memory_enabled = bool(dialog.get("memory_enabled", False))
         optimize_enabled = bool(dialog.get("optimize_enabled", False))
+        thinking_level = (dialog.get("thinking_level") or "auto").strip().lower()
 
         # 1. Системная инструкция
         system_parts: List[str] = []
         if system_prompt.strip():
             system_parts.append(system_prompt.strip())
+
+        if thinking_level == "off":
+            system_parts.append("/no_think\nОтвечай сразу без рассуждений и без блока <think>.")
+        elif thinking_level == "low":
+            system_parts.append("Размышляй максимально кратко (2–4 строки в <think>) и сразу переходи к ответу.")
+        elif thinking_level == "medium":
+            system_parts.append("Проводи умеренные, лаконичные размышления перед ответом.")
+        elif thinking_level == "high":
+            system_parts.append("/think\nПроводи глубокий, подробный пошаговый анализ перед финальным ответом.")
 
         if memory_enabled:
             mem_prompt = cfg.get("memory_system_prompt") or DEFAULT_MEMORY_PROMPT
@@ -146,9 +156,13 @@ class ContextBuilder:
         if optimize_enabled and current_msg_id is not None:
             final_user_message = f"<fs_num id={current_msg_id}>\n{final_user_message}"
 
+        if thinking_level == "off" and "/no_think" not in final_user_message:
+            final_user_message = f"{final_user_message}\n/no_think"
+
         return {
             "system_instruction": system_instruction,
             "chat_history": final_history,
             "current_text": final_user_message,
             "current_images": [],
+            "thinking_level": thinking_level,
         }

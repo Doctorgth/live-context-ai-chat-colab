@@ -3,6 +3,7 @@
 Тянет/использует только backend/ и уже собранный frontend/dist/.
 Открывает интерфейс в большом встроенном iframe (высота в пикселях).
 """
+import os
 import subprocess
 import sys
 import time
@@ -40,6 +41,17 @@ def start_in_colab(port: int = 8000, height: Union[int, str] = 820, width: str =
     except ValueError:
         height_px = 820
 
+    # Храним локальные диалоги и скачанные модели ВНЕ git-папки репозитория (/content/live_chat_*),
+    # чтобы повторный запуск ячейки Colab гарантированно не затирал локальные данные и модели.
+    env = os.environ.copy()
+    if os.path.isdir("/content"):
+        local_data = Path("/content/live_chat_local_data")
+        local_models = Path("/content/live_chat_models")
+        local_data.mkdir(parents=True, exist_ok=True)
+        local_models.mkdir(parents=True, exist_ok=True)
+        env.setdefault("DATA_DIR", str(local_data))
+        env.setdefault("MODELS_DIR", str(local_models))
+
     proc = subprocess.Popen(
         [
             sys.executable,
@@ -52,6 +64,7 @@ def start_in_colab(port: int = 8000, height: Union[int, str] = 820, width: str =
             str(port),
         ],
         cwd=backend_dir,
+        env=env,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
     )

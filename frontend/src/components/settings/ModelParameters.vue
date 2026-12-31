@@ -89,7 +89,7 @@
           step="0.05"
           min="0.5"
           max="2"
-          :value="draft?.repeat_penalty ?? 1.1"
+          :value="draft?.repeat_penalty ?? 1.0"
           @input="e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) settingsStore.updateField('repeat_penalty', v); }"
           class="w-full bg-crust border border-borderLine/50 rounded-lg px-2.5 py-1.5 text-xs text-text font-mono outline-none"
         />
@@ -97,9 +97,35 @@
           class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute right-0 bottom-full mb-1.5 w-56 p-2.5 rounded-lg bg-mantle border border-borderLine/70 shadow-2xl text-[10px] leading-snug text-text z-50"
         >
           {{ localeStore.currentLang === 'ru'
-            ? 'Штраф за повторы. 1.0 = выключен. 1.1 = норма для кода и текста. 1.15–1.25 = если модель зацикливается.'
-            : 'Repetition penalty. 1.0 = off, 1.1 = balanced for code/text, 1.15–1.25 if the model loops.' }}
+            ? 'Штраф за повторы. 1.0 = выключен (по умолчанию, рекомендуется для reasoning-моделей). 1.1–1.2 = если модель повторяет фразы.'
+            : 'Repetition penalty. 1.0 = off (default, recommended for reasoning models). 1.1–1.2 if the model repeats phrases.' }}
         </div>
+      </div>
+    </div>
+
+    <!-- Уровень размышлений -->
+    <div class="relative group flex flex-col gap-1.5">
+      <div class="flex items-center justify-between ml-1">
+        <label class="flex items-center gap-1 text-[11px] text-subtext/70 cursor-help">
+          <span>{{ localeStore.t('settings.thinkingLevel') }}</span>
+          <HelpCircle class="w-3 h-3 text-subtext/40 group-hover:text-accent transition-colors" />
+        </label>
+      </div>
+      <select
+        :value="draft?.thinking_level || 'auto'"
+        @change="e => settingsStore.updateField('thinking_level', e.target.value)"
+        class="w-full bg-crust border border-borderLine/50 rounded-lg px-2.5 py-1.5 text-xs text-text outline-none focus:border-accent/50 cursor-pointer"
+      >
+        <option value="auto">{{ localeStore.t('settings.thinkingAuto') }}</option>
+        <option value="off">{{ localeStore.t('settings.thinkingOff') }}</option>
+        <option value="low">{{ localeStore.t('settings.thinkingLow') }}</option>
+        <option value="medium">{{ localeStore.t('settings.thinkingMedium') }}</option>
+        <option value="high">{{ localeStore.t('settings.thinkingHigh') }}</option>
+      </select>
+      <div
+        class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 right-0 bottom-full mb-1.5 p-2.5 rounded-lg bg-mantle border border-borderLine/70 shadow-2xl text-[10px] leading-snug text-text z-50"
+      >
+        {{ localeStore.t('settings.thinkingLevelHelp') }}
       </div>
     </div>
 
@@ -112,7 +138,7 @@
       <input
         type="number"
         v-model.number="draft.max_output_tokens"
-        @input="e => settingsStore.updateField('max_output_tokens', parseInt(e.target.value) || 4096)"
+        @input="e => settingsStore.updateField('max_output_tokens', parseInt(e.target.value) || 65536)"
         class="w-full bg-crust border border-borderLine/50 rounded-lg px-3 py-1.5 text-sm text-text font-mono focus:border-accent/50 outline-none"
       />
       <p class="text-[9px] text-subtext/40 px-1 italic">{{ localeStore.t('settings.maxOutputHelp') }}</p>

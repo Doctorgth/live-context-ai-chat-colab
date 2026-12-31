@@ -24,10 +24,11 @@ class WorkspaceRepository:
         raw.setdefault("system_prompt", DEFAULT_SYSTEM_PROMPT)
         raw.setdefault("always_append_message", "")
         raw.setdefault("context_depth", 10)
-        raw.setdefault("max_output_tokens", 4096)
+        raw.setdefault("max_output_tokens", 65536)
         raw.setdefault("temperature", 0.7)
         raw.setdefault("top_p", 0.95)
-        raw.setdefault("repeat_penalty", 1.1)
+        raw.setdefault("repeat_penalty", 1.0)
+        raw.setdefault("thinking_level", "auto")
         raw.setdefault("memory_enabled", False)
         raw.setdefault("optimize_enabled", False)
         raw.setdefault("auto_interpret_fs", True)
@@ -75,10 +76,11 @@ class WorkspaceRepository:
             "system_prompt": workspace_data.get("system_prompt") or cfg.get("default_system_prompt", DEFAULT_SYSTEM_PROMPT),
             "always_append_message": workspace_data.get("always_append_message", ""),
             "context_depth": workspace_data.get("context_depth", 10),
-            "max_output_tokens": workspace_data.get("max_output_tokens", 4096),
+            "max_output_tokens": workspace_data.get("max_output_tokens", 65536),
             "temperature": workspace_data.get("temperature", 0.7),
             "top_p": workspace_data.get("top_p", 0.95),
-            "repeat_penalty": workspace_data.get("repeat_penalty", 1.1),
+            "repeat_penalty": workspace_data.get("repeat_penalty", 1.0),
+            "thinking_level": workspace_data.get("thinking_level", "auto"),
             "memory_enabled": workspace_data.get("memory_enabled", False),
             "optimize_enabled": workspace_data.get("optimize_enabled", False),
             "auto_interpret_fs": workspace_data.get("auto_interpret_fs", True),

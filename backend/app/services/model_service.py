@@ -409,15 +409,33 @@ class ModelService:
             self._load_error = None
         return self.get_status()
 
+    @staticmethod
+    def _detect_repetition_loop(text: str, min_block_len: int = 120, repeats: int = 4) -> bool:
+        """
+        Обнаруживает зацикливание модели, когда один и тот же длинный блок текста (>=120 симв.)
+        повторяется подряд 4 и более раз в конце вывода.
+        """
+        tail_window = text[-4000:]
+        n = len(tail_window)
+        if n < min_block_len * repeats:
+            return False
+        max_unit = min(800, n // repeats)
+        for unit_len in range(min_block_len, max_unit + 1):
+            unit = tail_window[n - unit_len :]
+            if tail_window.endswith(unit * repeats):
+                return True
+        return False
+
     async def stream_chat(
         self,
         system_instruction: str,
         chat_history: List[Dict[str, Any]],
         current_text: str,
         temperature: float = 0.7,
-        max_tokens: int = 4096,
+        max_tokens: int = 65536,
         top_p: float = 0.95,
-        repeat_penalty: float = 1.1,
+        repeat_penalty: float = 1.0,
+        thinking_level: str = "auto",
     ) -> AsyncGenerator[str, None]:
         cfg = self.storage.load_config()
         mock_mode = bool(cfg.get("mock_mode", False))
@@ -443,14 +461,20 @@ class ModelService:
 
         def _worker():
             try:
-                stream = self._llm.create_chat_completion(
-                    messages=messages,
-                    temperature=temperature,
-                    max_tokens=max_tokens,
-                    top_p=top_p,
-                    repeat_penalty=repeat_penalty,
-                    stream=True,
-                )
+                comp_kwargs: Dict[str, Any] = {
+                    "messages": messages,
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                    "top_p": top_p,
+                    "repeat_penalty": repeat_penalty,
+                    "stream": True,
+                }
+                sig = inspect.signature(self._llm.create_chat_completion)
+                if "reasoning_effort" in sig.parameters and thinking_level in ("low", "medium", "high"):
+                    comp_kwargs["reasoning_effort"] = thinking_level
+
+                stream = self._llm.create_chat_completion(**comp_kwargs)
+                acc_text = ""
                 for chunk in stream:
                     if stop_flag.is_set():
                         break
@@ -459,7 +483,12 @@ class ModelService:
                         delta = choices[0].get("delta") or {}
                         text = delta.get("content")
                         if text:
+                            acc_text += text
                             q.put(("chunk", text))
+                            if len(acc_text) >= 480 and self._detect_repetition_loop(acc_text):
+                                q.put(("chunk", "\n\n*[Авто-стоп: обнаружено зацикливание генерации]*"))
+                                stop_flag.set()
+                                break
                 q.put(("done", None))
             except Exception as exc:
                 q.put(("error", str(exc)))

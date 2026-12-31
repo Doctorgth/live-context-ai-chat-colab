@@ -53,6 +53,7 @@
         :id="'message-' + msg.id"
         :message="msg"
         :is-last="index === chat_history.length - 1"
+        :is-streaming="chatStore.isStreaming && index === chat_history.length - 1 && msg.role === 'assistant'"
         @toggle-pin="handleTogglePin"
         @delete="handleDelete"
         @edit="handleEdit"

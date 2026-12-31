@@ -113,3 +113,14 @@ def test_strip_thinking_tags_and_ignore_fs_commands_inside_thinking():
     engine.execute_on_dialog(raw_close_only, dialog, allow_memory=True, allow_optimize=False)
     assert dialog["global_goal"] == "Верная цель"
     assert dialog["memory"] == []
+
+
+def test_repetition_loop_detector():
+    from app.services.model_service import ModelService
+
+    normal = "Вот хороший ответ. " * 20
+    assert ModelService._detect_repetition_loop(normal) is False
+
+    loop_unit = "- The .text node: 8 bytes. Header 4 bytes size, 4 byte name. Name is ASCII. Checking integrity section offset now.\n"
+    looped = "Intro\n" + (loop_unit * 4)
+    assert ModelService._detect_repetition_loop(looped) is True
