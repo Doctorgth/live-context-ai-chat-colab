@@ -151,7 +151,13 @@ onMounted(() => {
   scrollToBottom();
   observer = new IntersectionObserver(async (entries) => {
     const entry = entries[0];
-    if (entry.isIntersecting && !chatStore.isLoadingHistory && chatStore.hasMore) {
+    if (
+      entry.isIntersecting &&
+      !chatStore.isLoadingHistory &&
+      chatStore.hasMore &&
+      chat_history.value.length > 0 &&
+      workspaceStore.currentWorkspaceId
+    ) {
       const container = scrollContainer.value;
       const oldHeight = container.scrollHeight;
       await chatStore.loadMessages(workspaceStore.currentWorkspaceId);

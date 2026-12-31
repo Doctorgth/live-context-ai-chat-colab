@@ -271,8 +271,8 @@
             class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 bottom-full mb-1.5 w-56 p-2.5 rounded-lg bg-mantle border border-borderLine/70 shadow-2xl text-[10px] leading-snug text-text z-50"
           >
             {{ localeStore.currentLang === 'ru'
-              ? 'Квантование памяти внимания (KV Cache). Q8_0 рекомендуется: сохраняет качество ответов и экономит VRAM вдвое. Q4_0 экономит ещё больше, но на некоторых моделях (напр. Qwen) может обрывать слова.'
-              : 'Attention KV Cache quantization. Q8_0 is recommended (high quality, 2x smaller). Q4_0 saves more VRAM but may degrade or truncate outputs on some models.' }}
+              ? 'Квантование KV-кэша работает только при включённом Flash Attn (иначе автоматически используется FP16). Если на T4 возникают сбои или чужой язык — выберите FP16 и снимите Flash Attn.'
+              : 'KV cache quantization only applies when Flash Attn is enabled (otherwise FP16 is used). On T4 GPUs, try FP16 with Flash Attn off if outputs glitch.' }}
           </div>
         </div>
 

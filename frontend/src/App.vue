@@ -36,7 +36,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useWorkspaceStore } from '@/stores/workspaceStore.js';
 import { useChatStore } from '@/stores/chatStore.js';
 import { useLogStore } from '@/stores/logStore.js';
@@ -85,16 +85,6 @@ onMounted(async () => {
   }
 });
 
-/**
- * Очищаем историю сообщений в сторе при переключении воркспейса,
- * чтобы старые сообщения не мелькали до начала загрузки новых.
- */
-watch(
-  () => workspaceStore.currentWorkspaceId,
-  (newId) => {
-    chatStore.setHistory([]);
-  }
-);
 </script>
 
 <style>

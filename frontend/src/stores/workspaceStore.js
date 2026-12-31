@@ -223,9 +223,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   async function selectWorkspace(id) {
     if (workspaces.value.some((w) => w.id === id)) {
       if (currentWorkspaceId.value !== id) {
+        const chatStore = await getChatStore();
+        chatStore.setHistory([]);
         currentWorkspaceId.value = id;
         await loadWorkspaceDetails(id);
-        const chatStore = await getChatStore();
         await chatStore.loadMessages(id, true);
       }
     }

@@ -25,7 +25,13 @@ export const useChatStore = defineStore('chat', () => {
         params: { before_id: beforeId, limit: 50 }
       });
 
-      const newMsgs = response.data;
+      const workspaceStore = useWorkspaceStore();
+      // Игнорируем устаревший ответ, если пользователь уже переключил диалог
+      if (workspaceStore.currentWorkspaceId && workspaceStore.currentWorkspaceId !== workspaceId) {
+        return;
+      }
+
+      const newMsgs = Array.isArray(response.data) ? response.data : [];
       if (newMsgs.length < 50) {
         hasMore.value = false;
       }
@@ -33,7 +39,9 @@ export const useChatStore = defineStore('chat', () => {
       if (isInitial) {
         chat_history.value = newMsgs;
       } else {
-        chat_history.value = [...newMsgs, ...chat_history.value];
+        const existingIds = new Set(chat_history.value.map((m) => m.id));
+        const uniqueOlder = newMsgs.filter((m) => !existingIds.has(m.id));
+        chat_history.value = [...uniqueOlder, ...chat_history.value];
       }
     } catch (err) {
       logStore.addError(`[Pagination] Ошибка загрузки истории: ${err.message}`);

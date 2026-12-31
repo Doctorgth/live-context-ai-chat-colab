@@ -27,6 +27,9 @@ class WorkspaceRepository:
         raw.setdefault("max_output_tokens", 65536)
         raw.setdefault("temperature", 0.7)
         raw.setdefault("top_p", 0.95)
+        raw.setdefault("top_k", 20)
+        raw.setdefault("min_p", 0.0)
+        raw.setdefault("presence_penalty", 1.5)
         raw.setdefault("repeat_penalty", 1.0)
         raw.setdefault("thinking_level", "auto")
         raw.setdefault("memory_enabled", False)
@@ -79,6 +82,9 @@ class WorkspaceRepository:
             "max_output_tokens": workspace_data.get("max_output_tokens", 65536),
             "temperature": workspace_data.get("temperature", 0.7),
             "top_p": workspace_data.get("top_p", 0.95),
+            "top_k": workspace_data.get("top_k", 20),
+            "min_p": workspace_data.get("min_p", 0.0),
+            "presence_penalty": workspace_data.get("presence_penalty", 1.5),
             "repeat_penalty": workspace_data.get("repeat_penalty", 1.0),
             "thinking_level": workspace_data.get("thinking_level", "auto"),
             "memory_enabled": workspace_data.get("memory_enabled", False),

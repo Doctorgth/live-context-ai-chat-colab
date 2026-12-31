@@ -31,6 +31,9 @@ class Workspace(BaseModel):
     max_output_tokens: int = Field(65536, ge=64, le=131072)
     temperature: float = Field(0.7, ge=0.0, le=2.0)
     top_p: float = Field(0.95, ge=0.0, le=1.0)
+    top_k: int = Field(20, ge=0, le=200)
+    min_p: float = Field(0.0, ge=0.0, le=1.0)
+    presence_penalty: float = Field(1.5, ge=0.0, le=2.0)
     repeat_penalty: float = Field(1.0, ge=0.5, le=2.0)
     thinking_level: str = Field("auto", description="Уровень размышлений: auto, off, low, medium, high")
     memory_enabled: bool = False

@@ -86,3 +86,15 @@ def test_model_service_hf_parse_and_incomplete_aria2_filtering(tmp_path):
 
     models = svc.list_vm_models()
     assert [m["name"] for m in models] == ["ready.gguf"]
+
+
+def test_stream_chat_supports_qwen3_sampling_defaults():
+    import inspect
+    from app.services.model_service import ModelService
+
+    sig = inspect.signature(ModelService.stream_chat)
+    assert sig.parameters["top_k"].default == 20
+    assert sig.parameters["min_p"].default == 0.0
+    assert sig.parameters["presence_penalty"].default == 1.5
+    assert sig.parameters["repeat_penalty"].default == 1.0
+    assert sig.parameters["max_tokens"].default == 65536

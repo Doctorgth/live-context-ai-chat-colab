@@ -103,6 +103,78 @@
       </div>
     </div>
 
+    <!-- Top K, Min P & Presence Penalty (против зацикливания Qwen3 / reasoning моделей) -->
+    <div class="grid grid-cols-3 gap-2">
+      <div class="relative group flex flex-col gap-1">
+        <label class="flex items-center gap-0.5 text-[10px] text-subtext/70 ml-0.5 cursor-help">
+          <span>Top K</span>
+          <HelpCircle class="w-2.5 h-2.5 text-subtext/40 group-hover:text-accent flex-shrink-0" />
+        </label>
+        <input
+          type="number"
+          step="1"
+          min="0"
+          max="200"
+          :value="draft?.top_k ?? 20"
+          @input="e => { const v = parseInt(e.target.value); if (Number.isFinite(v)) settingsStore.updateField('top_k', v); }"
+          class="w-full bg-crust border border-borderLine/50 rounded-lg px-2 py-1.5 text-xs text-text font-mono outline-none"
+        />
+        <div
+          class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-0 bottom-full mb-1.5 w-52 p-2 rounded-lg bg-mantle border border-borderLine/70 shadow-2xl text-[10px] leading-snug text-text z-50"
+        >
+          {{ localeStore.currentLang === 'ru'
+            ? 'Ограничивает выбор N самыми вероятными токенами. Для Qwen3/Ornith рекомендуется 20.'
+            : 'Limits sampling to top K tokens. 20 is recommended for Qwen3/reasoning models.' }}
+        </div>
+      </div>
+
+      <div class="relative group flex flex-col gap-1">
+        <label class="flex items-center gap-0.5 text-[10px] text-subtext/70 ml-0.5 cursor-help">
+          <span>Min P</span>
+          <HelpCircle class="w-2.5 h-2.5 text-subtext/40 group-hover:text-accent flex-shrink-0" />
+        </label>
+        <input
+          type="number"
+          step="0.01"
+          min="0"
+          max="1"
+          :value="draft?.min_p ?? 0.0"
+          @input="e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) settingsStore.updateField('min_p', v); }"
+          class="w-full bg-crust border border-borderLine/50 rounded-lg px-2 py-1.5 text-xs text-text font-mono outline-none"
+        />
+        <div
+          class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 w-52 p-2 rounded-lg bg-mantle border border-borderLine/70 shadow-2xl text-[10px] leading-snug text-text z-50"
+        >
+          {{ localeStore.currentLang === 'ru'
+            ? 'Порог вероятности относительно лучшего токена (0.0 — выключен).'
+            : 'Minimum probability relative to top token (0.0 = disabled).' }}
+        </div>
+      </div>
+
+      <div class="relative group flex flex-col gap-1">
+        <label class="flex items-center gap-0.5 text-[10px] text-subtext/70 ml-0.5 cursor-help">
+          <span class="truncate">Presence</span>
+          <HelpCircle class="w-2.5 h-2.5 text-subtext/40 group-hover:text-accent flex-shrink-0" />
+        </label>
+        <input
+          type="number"
+          step="0.1"
+          min="0"
+          max="2"
+          :value="draft?.presence_penalty ?? 1.5"
+          @input="e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) settingsStore.updateField('presence_penalty', v); }"
+          class="w-full bg-crust border border-borderLine/50 rounded-lg px-2 py-1.5 text-xs text-text font-mono outline-none"
+        />
+        <div
+          class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute right-0 bottom-full mb-1.5 w-56 p-2 rounded-lg bg-mantle border border-borderLine/70 shadow-2xl text-[10px] leading-snug text-text z-50"
+        >
+          {{ localeStore.currentLang === 'ru'
+            ? 'Штраф за уже встречавшиеся токены (presence_penalty). 1.5 резко снижает зацикливания в мыслях у Qwen3/Ornith.'
+            : 'Penalty for already-present tokens. 1.5 strongly reduces reasoning loops on Qwen3 models.' }}
+        </div>
+      </div>
+    </div>
+
     <!-- Уровень размышлений -->
     <div class="relative group flex flex-col gap-1.5">
       <div class="flex items-center justify-between ml-1">

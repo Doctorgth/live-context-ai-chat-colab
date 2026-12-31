@@ -489,7 +489,8 @@ class ModelService:
                 if "offload_kqv" in params:
                     llama_kwargs["offload_kqv"] = bool(curr_offload_kqv)
 
-                if cache_type and cache_type.lower() != "f16":
+                # В llama.cpp квантованный KV-кэш (type_k/type_v) требует включённого Flash Attention.
+                if flash_attn and cache_type and cache_type.lower() != "f16":
                     ct = cache_type.lower()
                     ggml_type_map = {
                         "f16": getattr(llama_cpp, "GGML_TYPE_F16", 1),
@@ -596,6 +597,9 @@ class ModelService:
         temperature: float = 0.7,
         max_tokens: int = 65536,
         top_p: float = 0.95,
+        top_k: int = 20,
+        min_p: float = 0.0,
+        presence_penalty: float = 1.5,
         repeat_penalty: float = 1.0,
         thinking_level: str = "auto",
     ) -> AsyncGenerator[str, None]:
@@ -632,6 +636,12 @@ class ModelService:
                     "stream": True,
                 }
                 sig = inspect.signature(self._llm.create_chat_completion)
+                if "top_k" in sig.parameters and top_k >= 0:
+                    comp_kwargs["top_k"] = top_k
+                if "min_p" in sig.parameters:
+                    comp_kwargs["min_p"] = min_p
+                if "presence_penalty" in sig.parameters:
+                    comp_kwargs["presence_penalty"] = presence_penalty
                 if "reasoning_effort" in sig.parameters and thinking_level in ("low", "medium", "high"):
                     comp_kwargs["reasoning_effort"] = thinking_level
 
@@ -648,7 +658,12 @@ class ModelService:
                             acc_text += text
                             q.put(("chunk", text))
                             if len(acc_text) >= 480 and self._detect_repetition_loop(acc_text):
-                                q.put(("chunk", "\n\n*[Авто-стоп: обнаружено зацикливание генерации]*"))
+                                # Если цикл оборвался внутри незакрытого <think>, закрываем его,
+                                # чтобы UI корректно свернул блок размышлений вместо вечного "Размышляет..."
+                                open_th = len(re.findall(r"<\s*think\s*>", acc_text, re.IGNORECASE))
+                                close_th = len(re.findall(r"<\s*/\s*think\s*>", acc_text, re.IGNORECASE))
+                                suffix = "\n</think>\n\n" if open_th > close_th else "\n\n"
+                                q.put(("chunk", f"{suffix}*[Авто-стоп: обнаружено зацикливание генерации]*"))
                                 stop_flag.set()
                                 break
                 q.put(("done", None))

@@ -83,6 +83,9 @@ async def stream_response(payload: ChatStreamRequest, request: Request):
                 temperature=float(dialog.get("temperature", 0.7)),
                 max_tokens=int(dialog.get("max_output_tokens", 65536)),
                 top_p=float(dialog.get("top_p", 0.95)),
+                top_k=int(dialog.get("top_k", 20)),
+                min_p=float(dialog.get("min_p", 0.0)),
+                presence_penalty=float(dialog.get("presence_penalty", 1.5)),
                 repeat_penalty=float(dialog.get("repeat_penalty", 1.0)),
                 thinking_level=built.get("thinking_level", "auto"),
             )
