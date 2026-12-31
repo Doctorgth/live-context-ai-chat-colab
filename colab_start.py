@@ -24,7 +24,7 @@ def wait_for_server(url: str, timeout: float = 25.0) -> bool:
     return False
 
 
-def start_in_colab(port: int = 8000, height: Union[int, str] = 820, width: str = "100%"):
+def start_in_colab(port: int = 8000, height: Union[int, str] = 760, width: str = "100%"):
     root_dir = Path(__file__).resolve().parent
     backend_dir = root_dir / "backend"
     dist_index = root_dir / "frontend" / "dist" / "index.html"
@@ -35,11 +35,11 @@ def start_in_colab(port: int = 8000, height: Union[int, str] = 820, width: str =
             "Убедитесь, что папка frontend/dist подтянута из репозитория."
         )
 
-    # Colab ожидает высоту iframe числом пикселей (например 820), иначе сбрасывает на ~150px
+    # Colab ожидает высоту iframe числом пикселей (например 760), иначе сбрасывает на ~150px
     try:
         height_px = int(str(height).replace("px", "").strip())
     except ValueError:
-        height_px = 820
+        height_px = 760
 
     # Храним локальные диалоги и скачанные модели ВНЕ git-папки репозитория (/content/live_chat_*),
     # чтобы повторный запуск ячейки Colab гарантированно не затирал локальные данные и модели.
@@ -84,7 +84,7 @@ def start_in_colab(port: int = 8000, height: Union[int, str] = 820, width: str =
 
         # Встроенный iframe с фиксированной высотой в пикселях (serve_kernel_port_as_window отключён в Colab)
         output.serve_kernel_port_as_iframe(port, width=width, height=str(height_px))
-        display(Javascript(f"google.colab.output.setIframeHeight({height_px + 24}, true);"))
+        display(Javascript(f"google.colab.output.setIframeHeight({height_px + 16}, true);"))
     except ImportError:
         print(f"[INFO] google.colab не обнаружен. Откройте: http://127.0.0.1:{port}")
 

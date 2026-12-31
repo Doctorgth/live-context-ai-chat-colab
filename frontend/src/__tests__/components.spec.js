@@ -188,5 +188,6 @@ describe('UI Components', () => {
     const wrapper = mount(MessageItem, { props: { message: msg, isLast: true, isStreaming: true } });
     expect(wrapper.text()).toContain('Генерация продолжается...');
     expect(wrapper.find('.message-more-menu').exists()).toBe(false);
+    expect(wrapper.find('textarea').exists()).toBe(false);
   });
 });

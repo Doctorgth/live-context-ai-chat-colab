@@ -67,9 +67,9 @@
       @click="handleMessageClick"
     ></div>
 
-    <!-- Анимация активной генерации под текстом ответа модели -->
+    <!-- Анимация активной генерации под текстом ответа модели (когда модель уже начала выдавать токены) -->
     <div
-      v-if="isStreaming && !isEditing"
+      v-if="isStreaming && !isEditing && message.content"
       class="mt-1.5 px-2.5 py-1 rounded-lg bg-accent/5 border border-accent/20 text-[11px] text-accent flex items-center gap-2 w-fit select-none"
     >
       <span class="flex gap-1">
@@ -81,7 +81,7 @@
     </div>
 
     <!-- Режим редактирования -->
-    <div v-else class="flex flex-col gap-2 w-full animate-in fade-in duration-100 px-1">
+    <div v-if="isEditing" class="flex flex-col gap-2 w-full animate-in fade-in duration-100 px-1">
       <textarea
         ref="editTextareaRef"
         v-model="editContent"
