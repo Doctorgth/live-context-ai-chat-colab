@@ -3,10 +3,12 @@ import inspect
 import os
 import queue
 import re
+import shutil
+import subprocess
 import threading
 import time
 from pathlib import Path
-from typing import Any, AsyncGenerator, Dict, List, Optional
+from typing import Any, AsyncGenerator, Dict, List, Optional, Tuple
 from urllib.parse import unquote, urlparse
 
 import httpx
@@ -58,6 +60,7 @@ class ModelService:
         }
         self._download_task: Optional[asyncio.Task] = None
         self._cancel_download_flag: bool = False
+        self._aria2_proc: Optional[asyncio.subprocess.Process] = None
 
     @staticmethod
     def is_llama_cpp_available() -> bool:
@@ -71,12 +74,18 @@ class ModelService:
         self.models_dir.mkdir(parents=True, exist_ok=True)
         items = []
         for p in sorted(self.models_dir.iterdir()):
-            if p.is_file() and not p.name.endswith(".part") and p.name != ".gitkeep":
-                items.append({
-                    "name": p.name,
-                    "path": str(p.resolve()),
-                    "size_mb": round(p.stat().st_size / (1024 * 1024), 2),
-                })
+            if not p.is_file() or p.name == ".gitkeep":
+                continue
+            if p.name.endswith((".part", ".aria2")):
+                continue
+            # Если есть .aria2 контрольный файл — загрузка ещё не завершена
+            if (p.parent / f"{p.name}.aria2").exists():
+                continue
+            items.append({
+                "name": p.name,
+                "path": str(p.resolve()),
+                "size_mb": round(p.stat().st_size / (1024 * 1024), 2),
+            })
         return items
 
     def get_status(self) -> Dict[str, Any]:
@@ -155,74 +164,227 @@ class ModelService:
         self._download_task = asyncio.create_task(self._download_worker(normalized_url, filename))
         return dict(self._download_state)
 
-    async def _download_worker(self, url: str, initial_filename: str) -> None:
-        part_path = self.models_dir / f"{initial_filename}.part"
+    @staticmethod
+    def _parse_hf_repo_and_file(url: str) -> Optional[Tuple[str, str, str]]:
+        """
+        Извлекает (repo_id, revision, filename_in_repo) из ссылки HuggingFace:
+        https://huggingface.co/<owner>/<repo>/resolve/<rev>/<path/to/file.gguf>
+        """
+        parsed = urlparse(url)
+        if "huggingface.co" not in parsed.netloc.lower():
+            return None
+        parts = [unquote(p) for p in parsed.path.strip("/").split("/") if p]
+        if len(parts) >= 5 and parts[2] in ("resolve", "blob"):
+            repo_id = f"{parts[0]}/{parts[1]}"
+            revision = parts[3]
+            file_in_repo = "/".join(parts[4:])
+            return repo_id, revision, file_in_repo
+        return None
+
+    @staticmethod
+    def _to_bytes(val: float, unit: str) -> int:
+        mult = {
+            "B": 1,
+            "KiB": 1024,
+            "MiB": 1024 ** 2,
+            "GiB": 1024 ** 3,
+            "KB": 1000,
+            "MB": 1000 ** 2,
+            "GB": 1000 ** 3,
+        }
+        return int(val * mult.get(unit, 1))
+
+    async def _download_with_aria2(self, url: str, filename: str, target_path: Path) -> bool:
+        """
+        16-поточное скачивание с бесконечными ретраями и автовозобновлением (-c) через aria2c.
+        """
+        aria2_bin = shutil.which("aria2c")
+        if not aria2_bin:
+            return False
+
+        cmd = [
+            aria2_bin,
+            "-c",
+            "-x", "16",
+            "-s", "16",
+            "-k", "1M",
+            "-m", "0",
+            "--retry-wait=2",
+            "--summary-interval=1",
+            "--console-log-level=notice",
+            "--allow-overwrite=true",
+            "--auto-file-renaming=false",
+            "-d", str(self.models_dir),
+            "-o", filename,
+            url,
+        ]
+
+        progress_re = re.compile(
+            r"([\d.]+)(B|KiB|MiB|GiB)/([\d.]+)(B|KiB|MiB|GiB)\((\d+)%\).*?DL:([\d.]+)(B|KiB|MiB|GiB)"
+        )
+
+        self._aria2_proc = await asyncio.create_subprocess_exec(
+            *cmd,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.STDOUT,
+        )
+
         try:
-            timeout = httpx.Timeout(30.0, read=120.0)
-            async with httpx.AsyncClient(follow_redirects=True, timeout=timeout) as client:
-                async with client.stream("GET", url) as response:
-                    response.raise_for_status()
+            assert self._aria2_proc.stdout is not None
+            while True:
+                if self._cancel_download_flag:
+                    self._aria2_proc.terminate()
+                    raise asyncio.CancelledError("Загрузка отменена пользователем.")
 
-                    filename = self._extract_filename_from_url(url, response.headers)
-                    target_path = self.models_dir / filename
-                    part_path = self.models_dir / f"{filename}.part"
-                    self._download_state["filename"] = filename
-                    self._download_state["target_path"] = str(target_path.resolve())
+                raw_line = await self._aria2_proc.stdout.readline()
+                if not raw_line:
+                    break
+                line = raw_line.decode("utf-8", errors="replace").strip()
+                m = progress_re.search(line)
+                if m:
+                    dl_bytes = self._to_bytes(float(m.group(1)), m.group(2))
+                    total_bytes = self._to_bytes(float(m.group(3)), m.group(4))
+                    pct = float(m.group(5))
+                    speed_bytes = self._to_bytes(float(m.group(6)), m.group(7))
+                    self._download_state["downloaded_bytes"] = dl_bytes
+                    if total_bytes > 0:
+                        self._download_state["total_bytes"] = total_bytes
+                    self._download_state["percent"] = pct
+                    self._download_state["speed_mb_s"] = round(speed_bytes / (1024 * 1024), 2)
 
-                    total = int(response.headers.get("content-length") or 0)
-                    self._download_state["total_bytes"] = total
+            rc = await self._aria2_proc.wait()
+            if rc == 0 and target_path.exists() and not (self.models_dir / f"{filename}.aria2").exists():
+                self._download_state["downloaded_bytes"] = target_path.stat().st_size
+                self._download_state["total_bytes"] = target_path.stat().st_size
+                return True
+            return False
+        finally:
+            self._aria2_proc = None
 
-                    downloaded = 0
-                    start_t = time.monotonic()
-                    last_speed_t = start_t
-                    last_bytes = 0
+    async def _download_with_httpx_resume(self, url: str, part_path: Path, target_path: Path) -> None:
+        """
+        Отказоустойчивое скачивание через httpx с докачкой (Range) и ретраями при обрывах связи.
+        """
+        timeout = httpx.Timeout(30.0, read=120.0)
+        max_retries = 20
 
-                    with open(part_path, "wb") as f:
-                        async for chunk in response.aiter_bytes(chunk_size=1024 * 512):
-                            if self._cancel_download_flag:
-                                raise asyncio.CancelledError("Загрузка отменена пользователем.")
-                            f.write(chunk)
-                            downloaded += len(chunk)
-                            self._download_state["downloaded_bytes"] = downloaded
-                            if total > 0:
-                                self._download_state["percent"] = round((downloaded / total) * 100.0, 2)
+        for attempt in range(max_retries):
+            if self._cancel_download_flag:
+                raise asyncio.CancelledError("Загрузка отменена пользователем.")
 
-                            now = time.monotonic()
-                            dt = now - last_speed_t
-                            if dt >= 0.4:
-                                speed = ((downloaded - last_bytes) / (1024 * 1024)) / dt
-                                self._download_state["speed_mb_s"] = round(speed, 2)
-                                last_speed_t = now
-                                last_bytes = downloaded
+            downloaded = part_path.stat().st_size if part_path.exists() else 0
+            headers = {"Range": f"bytes={downloaded}-"} if downloaded > 0 else {}
 
-                    if os.path.exists(target_path):
-                        os.remove(target_path)
-                    os.replace(part_path, target_path)
+            try:
+                async with httpx.AsyncClient(follow_redirects=True, timeout=timeout) as client:
+                    async with client.stream("GET", url, headers=headers) as response:
+                        if response.status_code == 416 and part_path.exists():
+                            break
+                        response.raise_for_status()
 
-                    self._download_state["status"] = "completed"
-                    self._download_state["percent"] = 100.0
-                    self._download_state["speed_mb_s"] = 0.0
+                        # Если сервер не поддержал Range и вернул 200 — начинаем запись заново
+                        mode = "ab" if (downloaded > 0 and response.status_code == 206) else "wb"
+                        if mode == "wb":
+                            downloaded = 0
+
+                        content_len = int(response.headers.get("content-length") or 0)
+                        total = (downloaded + content_len) if (mode == "ab" and content_len > 0) else content_len
+                        if total > 0:
+                            self._download_state["total_bytes"] = total
+
+                        last_speed_t = time.monotonic()
+                        last_bytes = downloaded
+
+                        with open(part_path, mode) as f:
+                            async for chunk in response.aiter_bytes(chunk_size=1024 * 512):
+                                if self._cancel_download_flag:
+                                    raise asyncio.CancelledError("Загрузка отменена пользователем.")
+                                f.write(chunk)
+                                downloaded += len(chunk)
+                                self._download_state["downloaded_bytes"] = downloaded
+                                if self._download_state["total_bytes"] > 0:
+                                    self._download_state["percent"] = round(
+                                        (downloaded / self._download_state["total_bytes"]) * 100.0, 2
+                                    )
+                                now = time.monotonic()
+                                dt = now - last_speed_t
+                                if dt >= 0.4:
+                                    self._download_state["speed_mb_s"] = round(
+                                        ((downloaded - last_bytes) / (1024 * 1024)) / dt, 2
+                                    )
+                                    last_speed_t = now
+                                    last_bytes = downloaded
+                break
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                if attempt >= max_retries - 1:
+                    raise
+                await asyncio.sleep(2.0)
+
+        if os.path.exists(target_path):
+            os.remove(target_path)
+        os.replace(part_path, target_path)
+
+    async def _download_worker(self, url: str, initial_filename: str) -> None:
+        filename = initial_filename
+        target_path = self.models_dir / filename
+        part_path = self.models_dir / f"{filename}.part"
+        try:
+            # 1. Пробуем aria2c (16 потоков + бесконечные ретраи + докачка -c)
+            used_aria2 = await self._download_with_aria2(url, filename, target_path)
+
+            # 2. Если aria2c отсутствует или не справился — качаем через httpx с Range-докачкой
+            if not used_aria2:
+                try:
+                    await self._download_with_httpx_resume(url, part_path, target_path)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as http_err:
+                    # 3. Запасной вариант через huggingface_hub (если это ссылка на HF)
+                    hf_info = self._parse_hf_repo_and_file(url)
+                    if not hf_info:
+                        raise http_err
+                    repo_id, revision, file_in_repo = hf_info
+                    from huggingface_hub import hf_hub_download
+
+                    downloaded_path = await asyncio.to_thread(
+                        hf_hub_download,
+                        repo_id=repo_id,
+                        filename=file_in_repo,
+                        revision=revision,
+                        local_dir=str(self.models_dir),
+                    )
+                    dl_p = Path(downloaded_path)
+                    if dl_p.resolve() != target_path.resolve() and dl_p.exists():
+                        shutil.move(str(dl_p), str(target_path))
+
+            self._download_state["target_path"] = str(target_path.resolve())
+            self._download_state["status"] = "completed"
+            self._download_state["percent"] = 100.0
+            self._download_state["speed_mb_s"] = 0.0
 
         except asyncio.CancelledError:
             self._download_state["status"] = "cancelled"
             self._download_state["speed_mb_s"] = 0.0
-            if part_path.exists():
-                try:
-                    part_path.unlink()
-                except Exception:
-                    pass
+            for cleanup in (part_path, self.models_dir / f"{filename}.aria2"):
+                if cleanup.exists():
+                    try:
+                        cleanup.unlink()
+                    except Exception:
+                        pass
         except Exception as exc:
             self._download_state["status"] = "error"
             self._download_state["error"] = str(exc)
             self._download_state["speed_mb_s"] = 0.0
-            if part_path.exists():
-                try:
-                    part_path.unlink()
-                except Exception:
-                    pass
 
     def cancel_download(self) -> Dict[str, Any]:
         self._cancel_download_flag = True
+        if self._aria2_proc and self._aria2_proc.returncode is None:
+            try:
+                self._aria2_proc.terminate()
+            except Exception:
+                pass
         if self._download_task and not self._download_task.done():
             self._download_task.cancel()
         self._download_state["status"] = "cancelled"

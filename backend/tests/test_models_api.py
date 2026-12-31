@@ -63,3 +63,26 @@ async def test_models_config_and_drive_endpoints(client, tmp_path):
     res_del = await client.delete(f"/api/config/system-prompts/{preset_id}")
     assert res_del.status_code == 200
     assert all(p["id"] != preset_id for p in res_del.json()["presets"])
+
+
+def test_model_service_hf_parse_and_incomplete_aria2_filtering(tmp_path):
+    from app.services.model_service import ModelService
+    from app.services.storage_service import storage_service
+
+    svc = ModelService(storage=storage_service, models_dir=tmp_path)
+    parsed = svc._parse_hf_repo_and_file(
+        "https://huggingface.co/OBLITERATUS/Ornith-1.5-9B-OBLITERATED/resolve/main/Ornith-1.5-9B-OBLITERATED-Q6_K.gguf"
+    )
+    assert parsed == (
+        "OBLITERATUS/Ornith-1.5-9B-OBLITERATED",
+        "main",
+        "Ornith-1.5-9B-OBLITERATED-Q6_K.gguf",
+    )
+
+    # Незавершённая загрузка с .aria2 не должна отображаться в списке готовых моделей
+    (tmp_path / "incomplete.gguf").write_bytes(b"123")
+    (tmp_path / "incomplete.gguf.aria2").write_bytes(b"ctrl")
+    (tmp_path / "ready.gguf").write_bytes(b"GGUF")
+
+    models = svc.list_vm_models()
+    assert [m["name"] for m in models] == ["ready.gguf"]
